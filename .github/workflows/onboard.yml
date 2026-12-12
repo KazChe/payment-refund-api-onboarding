@@ -1,0 +1,124 @@
+# Onboards the Payment Refund API into Postman: team workspace, spec in Spec Hub,
+# baseline/smoke/contract collections, one environment per deployment stage,
+# a mock server, a smoke monitor, and the generated assets synced back here.
+#
+# Runs on manual dispatch and whenever the spec or this file changes on main.
+# The action commits generated files under postman/ and .postman/ using the
+# job token; those commits do not re-trigger this workflow.
+
+name: Onboard service into Postman
+
+on:
+  workflow_dispatch:
+    inputs:
+      dev_base_url:
+        description: >-
+          Optional base URL for the dev environment. Use the mock URL from an
+          earlier run to let the generated smoke and contract tests execute
+          against something reachable. Empty uses the spec's dev server.
+        required: false
+        default: ""
+  push:
+    branches: [main]
+    paths:
+      - specs/**
+      - .github/workflows/onboard.yml
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: postman-onboard-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PROJECT_NAME: payment-refund-api
+  SPEC_PATH: specs/payment-refund-api-openapi.yaml
+
+jobs:
+  onboard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Preflight
+        env:
+          POSTMAN_API_KEY: ${{ secrets.POSTMAN_API_KEY }}
+          POSTMAN_ACCESS_TOKEN: ${{ secrets.POSTMAN_ACCESS_TOKEN }}
+        run: |
+          set -euo pipefail
+          fail=0
+          [ -n "${POSTMAN_API_KEY}" ] || { echo "::error::POSTMAN_API_KEY secret is missing"; fail=1; }
+          [ -n "${POSTMAN_ACCESS_TOKEN}" ] || echo "::warning::POSTMAN_ACCESS_TOKEN secret is missing; the action will try to mint one from the API key"
+          [ -f "${SPEC_PATH}" ] || { echo "::error::spec not found at ${SPEC_PATH}"; fail=1; }
+          [ "${fail}" -eq 0 ]
+          echo "Spec: $(grep -m1 '^  title:' "${SPEC_PATH}" | sed 's/^ *title: //') version $(grep -m1 '^  version:' "${SPEC_PATH}" | sed 's/^ *version: //')"
+          # Confirm the key resolves to a user on a team. Everything the action creates lands in that team.
+          me="$(curl -sS -H "X-Api-Key: ${POSTMAN_API_KEY}" https://api.getpostman.com/me)"
+          echo "${me}" | jq -r '"Postman identity: user \(.user.username // .user.id // "unknown"), team \(.user.teamId // "none")"' || echo "::warning::could not parse /me response"
+
+      - name: Resolve environment URLs
+        id: urls
+        env:
+          DEV_OVERRIDE: ${{ inputs.dev_base_url }}
+        run: |
+          set -euo pipefail
+          # One slot per servers[] entry in the spec. The action does not read
+          # servers[] for environments, so the mapping is explicit here.
+          dev="${DEV_OVERRIDE:-https://api-dev.payments.example.com/v2}"
+          json="$(jq -nc --arg dev "${dev}" '{
+            dev:  $dev,
+            qa:   "https://api-qa.payments.example.com/v2",
+            uat:  "https://api-uat.payments.example.com/v2",
+            prod: "https://api.payments.example.com/v2"
+          }')"
+          echo "json=${json}" >> "${GITHUB_OUTPUT}"
+          echo "${json}"
+
+      - name: Onboard into Postman
+        id: onboard
+        uses: postman-cs/postman-api-onboarding-action@v4.3.1
+        with:
+          project-name: ${{ env.PROJECT_NAME }}
+          spec-path: ${{ env.SPEC_PATH }}
+          domain: payments
+          environments-json: '["dev","qa","uat","prod"]'
+          env-runtime-urls-json: ${{ steps.urls.outputs.json }}
+          postman-api-key: ${{ secrets.POSTMAN_API_KEY }}
+          postman-access-token: ${{ secrets.POSTMAN_ACCESS_TOKEN }}
+          github-token: ${{ github.token }}
+
+      - name: Write run summary
+        if: always()
+        env:
+          WORKSPACE_URL: ${{ steps.onboard.outputs.workspace-url }}
+          SPEC_ID: ${{ steps.onboard.outputs.spec-id }}
+          COLLECTIONS: ${{ steps.onboard.outputs.collections-json }}
+          ENVIRONMENTS: ${{ steps.onboard.outputs.environment-uids-json }}
+          MOCK_URL: ${{ steps.onboard.outputs.mock-url }}
+          MOCK_VISIBILITY: ${{ steps.onboard.outputs.mock-visibility }}
+          MONITOR_ID: ${{ steps.onboard.outputs.monitor-id }}
+          SYNC_STATUS: ${{ steps.onboard.outputs.sync-status }}
+          COMMIT_SHA: ${{ steps.onboard.outputs.commit-sha }}
+          BOOTSTRAP: ${{ steps.onboard.outputs.bootstrap-outcome }}
+          REPO_SYNC: ${{ steps.onboard.outputs.repo-sync-outcome }}
+        run: |
+          {
+            echo "## Postman onboarding: ${PROJECT_NAME}"
+            echo ""
+            echo "| Item | Value |"
+            echo "|---|---|"
+            echo "| Workspace | ${WORKSPACE_URL:-n/a} |"
+            echo "| Spec ID | ${SPEC_ID:-n/a} |"
+            echo "| Collections | \`${COLLECTIONS:-n/a}\` |"
+            echo "| Environments | \`${ENVIRONMENTS:-n/a}\` |"
+            echo "| Mock | ${MOCK_URL:-n/a} (${MOCK_VISIBILITY:-n/a}) |"
+            echo "| Monitor ID | ${MONITOR_ID:-n/a} |"
+            echo "| Sync | ${SYNC_STATUS:-n/a}, commit ${COMMIT_SHA:-n/a} |"
+            echo "| Outcomes | bootstrap=${BOOTSTRAP:-n/a}, repo-sync=${REPO_SYNC:-n/a} |"
+          } >> "${GITHUB_STEP_SUMMARY}"
