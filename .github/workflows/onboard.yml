@@ -93,16 +93,8 @@ jobs:
           # workflow is off. A fine-grained PAT or GitHub App token passed as
           # gh-fallback-token would allow it. See README for the trade-off.
           generate-ci-workflow: 'false'
-          # Run 1 created these but its sync commit was rejected, so the state
-          # file never landed. Pin the IDs once so the rerun updates in place
-          # instead of creating duplicates. Remove after .postman/resources.yaml exists.
-          workspace-id: c36d8021-7f62-4cbd-af44-0b7f16dbec88
-          spec-id: bf0e8d47-fcc1-4490-a40f-a974be179554
-          baseline-collection-id: 60848297-85367c8f-88a2-5b7f-818b-b8efdc850c40
-          smoke-collection-id: 60848297-978a90cc-2a26-5831-956b-d333b6a2c5c8
-          contract-collection-id: 60848297-ebe5ad99-3880-5361-99b7-1b081589d6a9
-          monitor-id: 1f1f66ce-45a4-4ca0-bdb6-6c83edc91b85
-          mock-url: https://6f58caea-6e80-4646-98f2-622cad93a8b5.mock.pstmn.io
+          # No asset IDs are pinned here. Reruns resolve them from the committed
+          # .postman/resources.yaml, which is the action's state file.
           postman-api-key: ${{ secrets.POSTMAN_API_KEY }}
           postman-access-token: ${{ secrets.POSTMAN_ACCESS_TOKEN }}
           github-token: ${{ github.token }}
