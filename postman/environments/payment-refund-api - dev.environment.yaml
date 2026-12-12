@@ -1,7 +1,7 @@
 name: payment-refund-api - dev
 values:
   - key: baseUrl
-    value: https://api-dev.payments.example.com/v2
+    value: https://6f58caea-6e80-4646-98f2-622cad93a8b5.mock.pstmn.io
   - key: CI
     value: 'false'
   - key: RESPONSE_TIME_THRESHOLD
