@@ -6088,7 +6088,7 @@ scripts:
       }
     language: text/javascript
 auth:
-  - id: 0430b7f2-21be-460c-b18d-8f3e77b2033a
+  - id: 81d0665d-667e-4911-bb6a-f8a454bb82d9
     type: oauth2
     name: oauth2 auth
     credentials:
