@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "collections": [
+    {
+      "role": "baseline",
+      "collectionPath": "postman/collections/payment-refund-api",
+      "cloudId": "60848297-85367c8f-88a2-5b7f-818b-b8efdc850c40",
+      "payloadDigest": "a829cfa46a4867af8b64372ce8c01248ffc8de2a49bded3bdad85a7528ef4bc3",
+      "artifactDigest": "3ff7dd35255c2a03ef9b07c073a1873b07ef3f89c0d987f2f6ae16a152033101"
+    },
+    {
+      "role": "smoke",
+      "collectionPath": "postman/collections/[Smoke] payment-refund-api",
+      "cloudId": "60848297-978a90cc-2a26-5831-956b-d333b6a2c5c8",
+      "payloadDigest": "357feb743e382bbf770d4862388c02ad79852c3f76fea5a51ccdf6da59540a9d",
+      "artifactDigest": "333ce2553a66c4491aec5d90ca661b16d4179660f6f4600640cdb63cfd7b785b"
+    },
+    {
+      "role": "contract",
+      "collectionPath": "postman/collections/[Contract] payment-refund-api",
+      "cloudId": "60848297-ebe5ad99-3880-5361-99b7-1b081589d6a9",
+      "payloadDigest": "2e800bca245c344ef1b13e0940ec3be67e1086cf71b3085db0f5c0b73657bcba",
+      "artifactDigest": "8416367a56bc909cab891d990abc4d04357c8fa047924a3c7d1cd162b1eca000"
+    }
+  ]
+}

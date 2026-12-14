@@ -1,5 +1,4 @@
 $kind: http-request
-id: a3c25e36-5967-454d-a39d-77f4cddcb365
 description: |
   Retrieves detailed information about a specific refund by its ID.
   Includes full status history, processing details, and related transaction information.
@@ -10,9 +9,11 @@ headers:
 pathVariables:
   - key: refundId
     value: rfnd_abc123def456
+    disabled: false
     description: Unique identifier for the refund
 body:
   type: text
   content: ""
+settings: {}
 examples: ./.resources/Get refund details.resources/examples
-order: 3000
+order: 1000
