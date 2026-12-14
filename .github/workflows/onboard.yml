@@ -18,6 +18,39 @@ on:
           against something reachable. Empty uses the spec's dev server.
         required: false
         default: ""
+      # Recovery inputs. Use only when a run created assets in Postman but the
+      # write-back failed, so .postman/resources.yaml never landed and the next
+      # run would create duplicates. Take the IDs from the failed run's log or
+      # from the Postman API, fill them in for ONE manual run, then leave them
+      # empty again. On a push they are always empty and ignored.
+      workspace_id:
+        description: Recovery only. Existing workspace ID.
+        required: false
+        default: ""
+      spec_id:
+        description: Recovery only. Existing Spec Hub spec ID.
+        required: false
+        default: ""
+      baseline_collection_id:
+        description: Recovery only. Existing baseline collection UID.
+        required: false
+        default: ""
+      smoke_collection_id:
+        description: Recovery only. Existing smoke collection UID.
+        required: false
+        default: ""
+      contract_collection_id:
+        description: Recovery only. Existing contract collection UID.
+        required: false
+        default: ""
+      monitor_id:
+        description: Recovery only. Existing monitor ID.
+        required: false
+        default: ""
+      mock_url:
+        description: Recovery only. Existing mock server URL.
+        required: false
+        default: ""
   push:
     branches: [main]
     paths:
@@ -94,7 +127,16 @@ jobs:
           # gh-fallback-token would allow it. See README for the trade-off.
           generate-ci-workflow: 'false'
           # No asset IDs are pinned here. Reruns resolve them from the committed
-          # .postman/resources.yaml, which is the action's state file.
+          # .postman/resources.yaml, which is the action's state file. The
+          # recovery inputs below are empty on every push and on a normal manual
+          # run; see the workflow_dispatch inputs at the top for when to use them.
+          workspace-id: ${{ inputs.workspace_id }}
+          spec-id: ${{ inputs.spec_id }}
+          baseline-collection-id: ${{ inputs.baseline_collection_id }}
+          smoke-collection-id: ${{ inputs.smoke_collection_id }}
+          contract-collection-id: ${{ inputs.contract_collection_id }}
+          monitor-id: ${{ inputs.monitor_id }}
+          mock-url: ${{ inputs.mock_url }}
           postman-api-key: ${{ secrets.POSTMAN_API_KEY }}
           postman-access-token: ${{ secrets.POSTMAN_ACCESS_TOKEN }}
           github-token: ${{ github.token }}

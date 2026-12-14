@@ -168,6 +168,27 @@ The log shows `Using existing workspace`, `Updating existing spec`,
 `Discovered existing mock`, `Discovered existing monitor`. Collections are
 regenerated and updated in place. Nothing is duplicated.
 
+### Recover from a half-finished run
+
+The two halves of a run are not atomic. Bootstrap creates assets in Postman
+through a series of API calls with no rollback. Repo sync then commits the
+generated files and the state file in one push. If that push fails, as it did
+in run 1, Postman has assets the repo does not know about, and the next run
+would create a second spec and a second set of collections.
+
+The workflow carries seven optional recovery inputs for this case. Take the
+IDs from the failed run's log, or from the Postman API, open Run workflow in
+the Actions tab, fill in the recovery fields for one run, and run it. The
+action updates the existing assets in place and writes the state file. After
+that, leave the fields empty. On a push they are always empty and ignored.
+
+```
+gh workflow run onboard.yml \
+  -f workspace_id=<id> -f spec_id=<id> \
+  -f baseline_collection_id=<uid> -f smoke_collection_id=<uid> -f contract_collection_id=<uid> \
+  -f monitor_id=<id> -f mock_url=<url>
+```
+
 ### Run the generated tests against something reachable
 
 The spec's hosts are placeholders, so the built-in smoke and contract runs
@@ -399,7 +420,9 @@ In the order they happened.
    or update workflow `.github/workflows/ci.yml` without `workflows`
    permission". The Postman assets already existed, so a plain rerun would
    have duplicated the spec and collections. Fixed by switching the generated
-   CI off and pinning run 1's IDs for one run, then removing the pins.
+   CI off and pinning run 1's IDs for one run, then removing the pins. The
+   pins are now permanent optional inputs on the manual trigger, so the
+   recovery is a form in the Actions tab instead of an edit to the file.
 6. **Mock and monitor not visible in the sidebar.** They existed. The API
    confirmed it and the new UI groups monitors under Services.
 7. **Generated tests fail against example.com.** Expected. Run 4 against the
